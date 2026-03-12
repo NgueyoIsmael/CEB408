@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition Attendance · Dashboard</title>
+    <!-- Font Awesome (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0b1c3a 0%, #1d5a7a 100%);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(8px);
+            border-radius: 36px;
+            box-shadow: 0 30px 60px rgba(0,20,40,0.5);
+            overflow: hidden;
+        }
+
+        /* header */
+        .header {
+            background: linear-gradient(105deg, #13294b, #2b4c7c);
+            color: white;
+            padding: 1.5rem 2.5rem;
+            border-bottom: 5px solid #3ba0ff;
+        }
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+        .header h1 i {
+            color: #7bc5ff;
+            font-size: 2.5rem;
+        }
+        .header p {
+            margin-top: 8px;
+            opacity: 0.85;
+            font-size: 1.1rem;
+        }
+
+        /* main grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            min-height: 750px;
+        }
+
+        /* left panel — auth */
+        .auth-panel {
+            background: #f4f7fc;
+            padding: 32px 24px;
+            border-right: 1px solid #dce3ec;
+        }
+
+        .auth-card {
+            max-width: 340px;
+            margin: 0 auto;
+        }
+
+        .tab-bar {
+            display: flex;
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 60px;
+            padding: 6px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.04);
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 14px 8px;
+            font-weight: 600;
+            border-radius: 40px;
+            cursor: pointer;
+            color: #4f5b68;
+            transition: 0.2s;
+        }
+        .tab.active {
+            background: #1f4e8c;
+            color: white;
+            box-shadow: 0 6px 14px #1f4e8c55;
+        }
+
+        .auth-form {
+            display: none;
+            background: white;
+            border-radius: 32px;
+            padding: 28px 22px;
+            box-shadow: 0 15px 30px #cad5e2;
+        }
+        .auth-form.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 22px;
+            position: relative;
+        }
+        .input-group i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6f7e95;
+            font-size: 1.1rem;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 16px 20px 16px 50px;
+            border: 2px solid #e5eaf0;
+            border-radius: 30px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-group input:focus {
+            border-color: #2b7ed7;
+            box-shadow: 0 0 0 4px #c7e0ff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px 20px;
+            border: none;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.15s;
+            margin: 12px 0 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(115deg, #2466b3, #2b7ed7);
+            color: white;
+            box-shadow: 0 10px 18px #2b7ed770;
+        }
+        .btn-primary:hover {
+            transform: scale(1.02);
+            background: #1f5ca3;
+        }
+        .btn-success {
+            background: linear-gradient(115deg, #1f8b4c, #2bb368);
+            color: white;
+        }
+        .btn-danger {
+            background: #cd3c30;
+            color: white;
+        }
+        .btn-warning {
+            background: #e68a2e;
+            color: white;
+        }
+
+        .demo-note {
+            background: #e8f0fe;
+            border-radius: 24px;
+            padding: 18px;
+            font-size: 0.9rem;
+            margin-top: 25px;
+            border-left: 4px solid #2b7ed7;
+        }
+
+        /* right panel — camera + dash */
+        .workspace {
+            background: white;
+            padding: 28px 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* user bar */
+        .user-bar {
+            background: linear-gradient(115deg, #2565ae, #3c86d4);
+            color: white;
+            border-radius: 50px;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            display: none;
+        }
+        .user-bar.active {
+            display: flex;
+        }
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .avatar {
+            width: 52px;
+            height: 52px;
+            background: white;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1f4e8c;
+            font-weight: 800;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 12px #00000030;
+        }
+        .role-tag {
+            background: #ffffff30;
+            border-radius: 40px;
+            padding: 6px 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-left: 10px;
+        }
+
+        /* camera container */
+        .camera-box {
+            background: #0b1a2b;
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+            border: 3px solid #2b7ed7;
+            height: 320px;
+            margin-bottom: 20px;
+            display: block;
+        }
+        .camera-box video, .camera-box canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        #videoElement {
+            transform: scaleX(-1);
+        }
+        .cam-status {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #000000b0;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            z-index: 10;
+            backdrop-filter: blur(4px);
+        }
+        .face-msg {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: #1a2c3ed0;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 60px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            z-index: 10;
+        }
+
+        /* capture section */
+        .capture-panel {
+            background: #f2f6fb;
+            border-radius: 32px;
+            padding: 22px;
+            margin: 15px 0;
+            display: none;
+        }
+        .capture-panel.active {
+            display: block;
+        }
+        .capture-grid {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+        .capture-cell {
+            aspect-ratio: 1/1;
+            background: #dbe2ed;
+            border-radius: 24px;
+            border: 3px dashed #7c93b9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #1f3a60;
+            background-size: cover;
+            background-position: center;
+        }
+        .capture-cell.filled {
+            border: 4px solid #2b9c5c;
+        }
+
+        .student-dash, .admin-dash {
+            display: none;
+            margin-top: 20px;
+        }
+        .student-dash.active, .admin-dash.active {
+            display: block;
+        }
+
+        .stat-row {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            flex: 1;
+            background: #f1f5f9;
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 4px solid #2b7ed7;
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #13294b;
+        }
+
+        .course-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px,1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+        .course-card {
+            background: white;
+            border-radius: 24px;
+            padding: 18px;
+            border: 1px solid #cbd6e8;
+            transition: 0.1s;
+            box-shadow: 0 8px 18px #00000010;
+        }
+        .course-card button {
+            width: 100%;
+            margin-top: 15px;
+            background: #1f4e8c;
+            border: none;
+            color: white;
+            padding: 14px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px #c0cfec;
+        }
+        .attendance-table th {
+            background: #1f3d6b;
+            color: white;
+            padding: 16px;
+            text-align: left;
+        }
+        .attendance-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #dde5f0;
+        }
+        .status-badge {
+            padding: 6px 16px;
+            border-radius: 60px;
+            font-weight: 600;
+        }
+        .present { background: #c3f0d6; color: #0a5e2e; }
+        .late { background: #ffe5b4; color: #a8630a; }
+        .absent { background: #fcd7d4; color: #b12d1f; }
+
+        .notification {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            padding: 18px 30px;
+            border-radius: 60px;
+            background: white;
+            box-shadow: 0 20px 40px #00000050;
+            z-index: 9999;
+            font-weight: 600;
+            opacity: 0;
+            transition: 0.3s;
+            pointer-events: none;
+        }
+        .notification.show {
+            opacity: 1;
+            right: 40px;
+        }
+        .welcome-modal {
+            position: fixed;
+            inset:0;
+            background: #000000aa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .welcome-modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .welcome-card {
+            background: white;
+            max-width: 480px;
+            border-radius: 60px;
+            padding: 40px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <h1><i class="fas fa-id-card"></i> FaceAttendance · Dashboard</h1>
+        <p><i class="fas fa-shield-alt"></i> role‑based access: students capture face, admin views sheets</p>
+    </div>
+
+    <div class="main-grid">
+        <!-- LEFT AUTH PANEL -->
+        <div class="auth-panel">
+            <div class="auth-card">
+                <div class="tab-bar">
+                    <div class="tab active" id="tabLoginBtn">Login</div>
+                    <div class="tab" id="tabRegisterBtn">Register</div>
+                </div>
+
+                <!-- login -->
+                <div id="loginForm" class="auth-form active">
+                    <div class="input-group"><i class="fas fa-user"></i><input type="text" id="loginUsername" placeholder="Username"></div>
+                    <div class="input-group"><i class="fas fa-lock"></i><input type="password" id="loginPassword" placeholder="Password"></div>
+                    <button class="btn btn-primary" id="loginBtn"><i class="fas fa-sign-in-alt"></i> Login</button>
+                    <div class="demo-note">
+                        <strong>demo:</strong> admin/admin123 • john.doe/password123
+                    </div>
+                </div>
+                <!-- register -->
+                <div id="registerForm" class="auth-form">
+                    <div class="input-group"><i class="fas fa-user-tag"></i><input type="text" id="regName" placeholder="Full name"></div>
+                    <div class="input-group"><i class="fas fa-at"></i><input type="text" id="regUsername" placeholder="Username"></div>
+                    <div class="input-group"><i class="fas fa-key"></i><input type="password" id="regPassword" placeholder="Password"></div>
+                    <div class="input-group"><i class="fas fa-id-card"></i><input type="text" id="regEmpId" placeholder="Student ID"></div>
+                    <div class="input-group"><i class="fas fa-envelope"></i><input type="email" id="regEmail" placeholder="Email"></div>
+                    <button class="btn btn-success" id="registerBtn"><i class="fas fa-user-plus"></i> Register (student)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT WORKSPACE -->
+        <div class="workspace">
+            <!-- logged in user bar -->
+            <div id="userBar" class="user-bar">
+                <div class="user-badge">
+                    <div class="avatar" id="userAvatar">JD</div>
+                    <div><span id="userDisplayName">John Doe</span><span id="userRoleSpan" class="role-tag">student</span></div>
+                </div>
+                <button class="btn btn-danger" id="logoutBtn" style="width:auto; padding:10px 24px; margin:0"><i class="fas fa-sign-out-alt"></i> logout</button>
+            </div>
+
+            <!-- camera (visible for students, but hidden for admin) -->
+            <div id="cameraContainer" class="camera-box">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement" style="pointer-events:none;"></canvas>
+                <div class="cam-status"><i class="fas fa-video"></i> <span id="camText">ready</span></div>
+                <div class="face-msg" id="faceMsg"><i class="fas fa-user"></i> <span>please login</span></div>
+            </div>
+
+            <!-- face capture panel (only student without face) -->
+            <div id="capturePanel" class="capture-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3><i class="fas fa-camera-retro"></i> capture 3 face angles</h3>
+                    <div>
+                        <button id="resetCaptureBtn" class="btn" style="width:auto; background:#bbb; margin-right:8px;"><i class="fas fa-undo"></i> reset</button>
+                        <button id="captureBtn" class="btn btn-primary" style="width:auto;"><i class="fas fa-camera"></i> capture</button>
+                    </div>
+                </div>
+                <div class="capture-grid" id="captureGrid">
+                    <div class="capture-cell" id="cell1">1</div>
+                    <div class="capture-cell" id="cell2">2</div>
+                    <div class="capture-cell" id="cell3">3</div>
+                </div>
+                <button id="saveFaceBtn" class="btn btn-success" disabled><i class="fas fa-save"></i> save face model</button>
+            </div>
+
+            <!-- student dashboard -->
+            <div id="studentDash" class="student-dash">
+                <div class="stat-row">
+                    <div class="stat-card"><span class="stat-value" id="studTotal">0</span><br>total attend.</div>
+                    <div class="stat-card"><span class="stat-value" id="studPresent">0</span><br>present</div>
+                    <div class="stat-card"><span class="stat-value" id="studLate">0</span><br>late</div>
+                </div>
+                <h3>📚 available courses</h3>
+                <div id="courseContainer" class="course-list"></div>
+                <h3>📋 my attendance</h3>
+                <div id="myAttendanceList" style="max-height:200px; overflow-y:auto; background:#f4f8ff; border-radius:28px; padding:14px;"></div>
+            </div>
+
+            <!-- admin dashboard -->
+            <div id="adminDash" class="admin-dash">
+                <div style="display:flex; gap:15px; align-items:center; margin-bottom:20px;">
+                    <select id="adminCourseFilter" class="input-group" style="width:200px; padding:12px; border-radius:60px;">
+                        <option value="all">all courses</option>
+                    </select>
+                    <input type="date" id="adminDateFilter" class="input-group" style="width:180px; padding:12px; border-radius:60px;">
+                    <button id="refreshAdminBtn" class="btn btn-primary" style="width:auto; margin:0"><i class="fas fa-sync-alt"></i> refresh</button>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-card"><span class="stat-value" id="admTotalStd">0</span><br>students</div>
+                    <div class="stat-card"><span class="stat-value" id="admPresent">0</span><br>present</div>
+                    <div class="stat-card"><span class="stat-value" id="admLate">0</span><br>late</div>
+                    <div class="stat-card"><span class="stat-value" id="admAbsent">0</span><br>absent</div>
+                </div>
+                <table class="attendance-table">
+                    <thead><tr><th>ID</th><th>Name</th><th>course</th><th>time</th><th>status</th><th>face reg</th></tr></thead>
+                    <tbody id="adminTbody"></tbody>
+                </table>
+                <div style="display:flex; gap:12px; margin-top:25px;">
+                    <button id="exportCsv" class="btn btn-success" style="flex:1"><i class="fas fa-file-csv"></i> CSV</button>
+                    <button id="exportExcel" class="btn btn-primary" style="flex:1"><i class="fas fa-file-excel"></i> Excel</button>
+                </div>
+            </div>
+
+            <!-- placeholder when logged out -->
+            <div id="cameraSetupMsg" style="margin-top:20px; padding:30px; background:#edf3ff; border-radius: 48px; text-align:center;">
+                <i class="fas fa-camera fa-3x"></i><h3>login to access camera & attendance</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- modals -->
+<div id="welcomeModal" class="welcome-modal">
+    <div class="welcome-card">
+        <i class="fas fa-check-circle" style="font-size:4rem; color:#2ecc71;"></i>
+        <h2 id="welcomeTitle">welcome!</h2>
+        <p id="welcomeText">registration ok</p>
+        <button id="closeWelcomeBtn" class="btn btn-success" style="margin-top:20px;">continue</button>
+    </div>
+</div>
+<div id="notification" class="notification"></div>
+
+<script>
+    (function(){
+        // ----- STORAGE & STATE -----
+        let users = JSON.parse(localStorage.getItem('faceUsers')) || [
+            { id:1, name:'Admin User', username:'admin', password:'admin123', employeeId:'ADM001', email:'admin@c.com', role:'admin', faceImages:[], faceRegistered:false, uniqueId:'adm1' },
+            { id:2, name:'John Doe', username:'john.doe', password:'password123', employeeId:'ST001', email:'john@c.com', role:'student', faceImages:[], faceRegistered:false, uniqueId:'std1' }
+        ];
+        let attendanceRecords = JSON.parse(localStorage.getItem('attendanceRecords')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        let captured = [];
+        let videoStream = null;
+        let faceInterval = null;
+
+        // courses
+        const courses = [
+            { id:1, code:'CS101', name:'Intro to CS', startTime:'08:00', endTime:'10:00', day:'Monday' },
+            { id:2, code:'MTH102', name:'Calculus I', startTime:'10:30', endTime:'12:30', day:'Monday' },
+            { id:3, code:'ENG103', name:'English', startTime:'13:00', endTime:'15:00', day:'Tuesday' }
+        ];
+
+        // DOM elements
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvasElement');
+        const camText = document.getElementById('camText');
+        const faceMsgSpan = document.querySelector('#faceMsg span');
+        const faceMsgDiv = document.getElementById('faceMsg');
+
+        const loginFormDiv = document.getElementById('loginForm');
+        const registerFormDiv = document.getElementById('registerForm');
+        const tabLogin = document.getElementById('tabLoginBtn');
+        const tabReg = document.getElementById('tabRegisterBtn');
+
+        const loginBtn = document.getElementById('loginBtn');
+        const registerBtn = document.getElementById('registerBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        const userBar = document.getElementById('userBar');
+        const userAvatar = document.getElementById('userAvatar');
+        const userDisplayName = document.getElementById('userDisplayName');
+        const userRoleSpan = document.getElementById('userRoleSpan');
+
+        const cameraContainer = document.getElementById('cameraContainer');
+        const capturePanel = document.getElementById('capturePanel');
+        const studentDash = document.getElementById('studentDash');
+        const adminDash = document.getElementById('adminDash');
+        const cameraSetupMsg = document.getElementById('cameraSetupMsg');
+
+        const captureBtn = document.getElementById('captureBtn');
+        const resetCaptureBtn = document.getElementById('resetCaptureBtn');
+        const saveFaceBtn = document.getElementById('saveFaceBtn');
+        const cell1 = document.getElementById('cell1');
+        const cell2 = document.getElementById('cell2');
+        const cell3 = document.getElementById('cell3');
+
+        const courseContainer = document.getElementById('courseContainer');
+        const myAttendanceListDiv = document.getElementById('myAttendanceList');
+        const studTotal = document.getElementById('studTotal');
+        const studPresent = document.getElementById('studPresent');
+        const studLate = document.getElementById('studLate');
+
+        const adminCourseFilter = document.getElementById('adminCourseFilter');
+        const adminDateFilter = document.getElementById('adminDateFilter');
+        const refreshAdminBtn = document.getElementById('refreshAdminBtn');
+        const adminTbody = document.getElementById('adminTbody');
+        const admTotalStd = document.getElementById('admTotalStd');
+        const admPresent = document.getElementById('admPresent');
+        const admLate = document.getElementById('admLate');
+        const admAbsent = document.getElementById('admAbsent');
+
+        const exportCsv = document.getElementById('exportCsv');
+        const exportExcel = document.getElementById('exportExcel');
+
+        const welcomeModal = document.getElementById('welcomeModal');
+        const welcomeTitle = document.getElementById('welcomeTitle');
+        const welcomeText = document.getElementById('welcomeText');
+        const closeWelcomeBtn = document.getElementById('closeWelcomeBtn');
+        const notification = document.getElementById('notification');
+
+        // helpers
+        function showNotif(msg, type='info') {
+            notification.className = `notification show ${type}`;
+            notification.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':type==='error'?'exclamation-circle':'info-circle'}"></i> ${msg}`;
+            setTimeout(()=>notification.classList.remove('show'), 2800);
+        }
+        function formatDate(d) { return d.toISOString().split('T')[0]; }
+        function formatTime(d) { return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+        // populate admin course dropdown
+        function fillAdminCourses() {
+            adminCourseFilter.innerHTML = '<option value="all">all courses</option>';
+            courses.forEach(c => {
+                let opt = document.createElement('option');
+                opt.value = c.id; opt.textContent = `${c.code} - ${c.name}`;
+                adminCourseFilter.appendChild(opt);
+            });
+        }
+        fillAdminCourses();
+        if (adminDateFilter) adminDateFilter.value = formatDate(new Date());
+
+        // camera
+        async function startCamera() {
+            if(!currentUser || currentUser.role !== 'student') return;
+            if(videoStream) stopCamera();
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:false});
+                video.srcObject = videoStream;
+                camText.innerText = 'active';
+                if(faceInterval) clearInterval(faceInterval);
+                faceInterval = setInterval(()=>{
+                    if(!videoStream) return;
+                    let ctx = canvas.getContext('2d');
+                    canvas.width = video.videoWidth||640; canvas.height = video.videoHeight||480;
+                    ctx.save(); ctx.scale(-1,1); ctx.drawImage(video, -canvas.width,0,canvas.width,canvas.height); ctx.restore();
+                    // simulate face detection
+                    let detected = Math.random()>0.3;
+                    if(detected) {
+                        faceMsgDiv.style.background = '#1b8c5ed0';
+                        faceMsgSpan.innerText = currentUser?.faceRegistered ? 'face recognized' : 'face detected, capture 3 images';
+                    } else {
+                        faceMsgDiv.style.background = '#1a2c3ed0';
+                        faceMsgSpan.innerText = 'look at camera';
+                    }
+                },600);
+            } catch { camText.innerText = 'camera error'; }
+        }
+        function stopCamera() {
+            if(videoStream) { videoStream.getTracks().forEach(t=>t.stop()); videoStream=null; }
+            if(faceInterval) clearInterval(faceInterval); faceInterval=null;
+            video.srcObject=null;
+        }
+
+        // update UI based on user
+        function refreshUI() {
+            if(!currentUser) {
+                userBar.classList.remove('active'); cameraSetupMsg.style.display='block';
+                studentDash.classList.remove('active'); adminDash.classList.remove('active'); capturePanel.classList.remove('active');
+                stopCamera(); return;
+            }
+            userBar.classList.add('active');
+            userAvatar.innerText = currentUser.name.split(' ').map(n=>n[0]).join('').toUpperCase() || 'U';
+            userDisplayName.innerText = currentUser.name;
+            userRoleSpan.innerText = currentUser.role;
+            cameraSetupMsg.style.display = 'none';
+
+            if(currentUser.role === 'admin') {
+                cameraContainer.style.display = 'none';
+                capturePanel.classList.remove('active');
+                studentDash.classList.remove('active');
+                adminDash.classList.add('active');
+                stopCamera();
+                updateAdminView();
+            } else { // student
+                cameraContainer.style.display = 'block';
+                adminDash.classList.remove('active');
+                if(!currentUser.faceRegistered) {
+                    capturePanel.classList.add('active');
+                    studentDash.classList.remove('active');
+                    resetCaptureUI();
+                } else {
+                    capturePanel.classList.remove('active');
+                    studentDash.classList.add('active');
+                    updateStudentView();
+                }
+                startCamera();
+            }
+        }
+
+        function resetCaptureUI() {
+            captured = [];
+            [cell1,cell2,cell3].forEach((c,i)=>{
+                c.innerText = i+1; c.style.backgroundImage=''; c.classList.remove('filled');
+            });
+            saveFaceBtn.disabled = true;
+        }
+
+        // capture logic
+        captureBtn.addEventListener('click', ()=>{
+            if(!currentUser || !videoStream) return showNotif('camera not ready','error');
+            if(captured.length>=3) return showNotif('already 3 images','info');
+            let ctx = canvas.getContext('2d');
+            let w=200,h=200;
+            let offCanvas = document.createElement('canvas'); offCanvas.width=w; offCanvas.height=h;
+            let octx = offCanvas.getContext('2d');
+            octx.drawImage(video,0,0,w,h);
+            let dataURL = offCanvas.toDataURL('image/png');
+            captured.push(dataURL);
+            let cells = [cell1,cell2,cell3];
+            cells[captured.length-1].style.backgroundImage = `url('${dataURL}')`;
+            cells[captured.length-1].style.backgroundSize = 'cover';
+            cells[captured.length-1].innerText = '';
+            cells[captured.length-1].classList.add('filled');
+            if(captured.length===3) saveFaceBtn.disabled = false;
+            showNotif(`captured ${captured.length}/3`,'success');
+        });
+
+        resetCaptureBtn.addEventListener('click', resetCaptureUI);
+        saveFaceBtn.addEventListener('click', ()=>{
+            if(captured.length<3) return;
+            let idx = users.findIndex(u=>u.id===currentUser.id);
+            if(idx>=0) {
+                users[idx].faceImages = captured.slice();
+                users[idx].faceRegistered = true;
+                localStorage.setItem('faceUsers', JSON.stringify(users));
+                currentUser = users[idx];
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                refreshUI();
+                showNotif('face registered, you can now mark attendance','success');
+            }
+        });
+
+        // student attendance marking
+        function attemptMark(course) {
+            if(!currentUser || !currentUser.faceRegistered) return showNotif('register face first','error');
+            let now = new Date();
+            let today = formatDate(now);
+            let existing = attendanceRecords.find(r=> r.userId===currentUser.id && r.courseId===course.id && r.date===today);
+            if(existing) return showNotif('already marked','info');
+            let start = course.startTime.split(':'), end = course.endTime.split(':');
+            let startDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +start[0], +start[1]);
+            let endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +end[0], +end[1]);
+            if(now < startDt) return showNotif('class not started','error');
+            let status = (now > new Date(startDt.getTime()+30*60000)) ? 'late' : 'present';
+            let record = {
+                id: attendanceRecords.length+1,
+                userId: currentUser.id, userName: currentUser.name, employeeId: currentUser.employeeId,
+                courseId: course.id, courseCode: course.code, courseName: course.name,
+                date: today, time: formatTime(now), status: status, timestamp: new Date().toISOString()
+            };
+            attendanceRecords.push(record);
+            localStorage.setItem('attendanceRecords',JSON.stringify(attendanceRecords));
+            updateStudentView();
+            showNotif(`marked ${status} for ${course.code}`,'success');
+        }
+
+        function updateStudentView() {
+            if(!currentUser) return;
+            let myRecs = attendanceRecords.filter(r=>r.userId===currentUser.id);
+            studTotal.innerText = myRecs.length;
+            studPresent.innerText = myRecs.filter(r=>r.status==='present').length;
+            studLate.innerText = myRecs.filter(r=>r.status==='late').length;
+
+            // course cards
+            courseContainer.innerHTML = '';
+            courses.forEach(c=>{
+                let card = document.createElement('div'); card.className='course-card';
+                card.innerHTML = `<strong>${c.code}</strong> ${c.name}<br><small>${c.day} ${c.startTime}-${c.endTime}</small>`;
+                let btn = document.createElement('button'); btn.innerText = 'mark attendance';
+                btn.onclick = ()=> attemptMark(c);
+                card.appendChild(btn);
+                courseContainer.appendChild(card);
+            });
+
+            myAttendanceListDiv.innerHTML = myRecs.length ? myRecs.map(r=>`
+                <div style="background:white; border-radius:40px; padding:12px 18px; margin:8px 0; display:flex; justify-content:space-between;">
+                    <span>${r.courseCode} ${r.date} ${r.time}</span> <span class="status-badge ${r.status}">${r.status}</span>
+                </div>`).join('') : '<p>no records</p>';
+        }
+
+        function updateAdminView() {
+            let date = adminDateFilter.value || formatDate(new Date());
+            let courseId = adminCourseFilter.value;
+            let filtered = attendanceRecords.filter(r=> r.date === date && (courseId==='all' || r.courseId == courseId));
+            let students = users.filter(u=>u.role==='student');
+            admTotalStd.innerText = students.length;
+            let present = filtered.filter(r=>r.status==='present').length;
+            let late = filtered.filter(r=>r.status==='late').length;
+            admPresent.innerText = present; admLate.innerText = late;
+            admAbsent.innerText = students.length - (present+late);
+            adminTbody.innerHTML = filtered.map(r=>{
+                let u = users.find(u=>u.id===r.userId);
+                return `<tr><td>${r.employeeId}</td><td>${r.userName}</td><td>${r.courseCode||''}</td><td>${r.time}</td><td><span class="status-badge ${r.status}">${r.status}</span></td><td>${u?.faceRegistered?'✓':'✗'}</td></tr>`;
+            }).join('') || '<tr><td colspan="6" style="text-align:center;">no records</td></tr>';
+        }
+
+        // export
+        exportCsv.onclick = ()=>{
+            let data = attendanceRecords.filter(r=>r.date===(adminDateFilter.value||formatDate(new Date())));
+            if(!data.length) return showNotif('no data','info');
+            let csv = "ID,Name,Course,Time,Status\n"+data.map(r=>`${r.employeeId},${r.userName},${r.courseCode},${r.time},${r.status}`).join('\n');
+            let blob = new Blob([csv],{type:'text/csv'});
+            let a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='attendance.csv'; a.click();
+        };
+        exportExcel.onclick = ()=>{
+            let data = attendanceRecords.filter(r=>r.date===(adminDateFilter.value||formatDate(new Date())));
+            if(!data.length) return showNotif('no data','info');
+            let ws = XLSX.utils.json_to_sheet(data.map(r=>({ID:r.employeeId, Name:r.userName, Course:r.courseCode, Time:r.time, Status:r.status})));
+            let wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Attendance');
+            XLSX.writeFile(wb,`attendance_${adminDateFilter.value}.xlsx`);
+        };
+        refreshAdminBtn.addEventListener('click', updateAdminView);
+
+        // auth
+        function switchTab(tab){
+            tabLogin.classList.toggle('active',tab==='login');
+            tabReg.classList.toggle('active',tab==='reg');
+            loginFormDiv.classList.toggle('active',tab==='login');
+            registerFormDiv.classList.toggle('active',tab==='reg');
+        }
+        tabLogin.onclick = ()=>switchTab('login');
+        tabReg.onclick = ()=>switchTab('reg');
+
+        loginBtn.onclick = ()=>{
+            let u = document.getElementById('loginUsername').value;
+            let p = document.getElementById('loginPassword').value;
+            let found = users.find(x=>x.username===u && x.password===p);
+            if(!found) return showNotif('invalid','error');
+            currentUser = found; localStorage.setItem('currentUser',JSON.stringify(found));
+            refreshUI();
+            showNotif(`welcome ${found.name}`,'success');
+        };
+        registerBtn.onclick = ()=>{
+            let name = document.getElementById('regName').value.trim();
+            let uname = document.getElementById('regUsername').value.trim();
+            let pwd = document.getElementById('regPassword').value;
+            let eid = document.getElementById('regEmpId').value.trim();
+            let email = document.getElementById('regEmail').value.trim();
+            if(!name||!uname||!pwd||!eid||!email) return showNotif('fill all','error');
+            if(users.some(u=>u.username===uname)) return showNotif('exists','error');
+            let newId = users.length+1;
+            let newUser = { id:newId, name, username:uname, password:pwd, employeeId:eid, email, role:'student', faceImages:[], faceRegistered:false, uniqueId:`s_${newId}` };
+            users.push(newUser); localStorage.setItem('faceUsers',JSON.stringify(users));
+            currentUser = newUser; localStorage.setItem('currentUser',JSON.stringify(newUser));
+            refreshUI();
+            welcomeTitle.innerText = `welcome ${name}`;
+            welcomeText.innerText = `student ID: ${eid}`;
+            welcomeModal.classList.add('show');
+        };
+        closeWelcomeBtn.onclick = ()=>welcomeModal.classList.remove('show');
+        logoutBtn.onclick = ()=>{ currentUser=null; localStorage.removeItem('currentUser'); stopCamera(); refreshUI(); switchTab('login'); showNotif('logged out','info'); };
+
+        // init
+        refreshUI();
+        if(currentUser && currentUser.role==='admin') updateAdminView();
+        // periodic absent
+        setInterval(()=>{
+            if(!courses.length) return;
+            let today = formatDate(new Date());
+            courses.forEach(c=>{
+                let existing = attendanceRecords.some(r=>r.courseId===c.id && r.date===today);
+                if(!existing) {
+                    let now = new Date();
+                    let end = c.endTime.split(':');
+                    let endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +end[0], +end[1]);
+                    if(now > endDt) {
+                        users.filter(u=>u.role==='student').forEach(s=>{
+                            if(!attendanceRecords.find(r=>r.userId===s.id && r.courseId===c.id && r.date===today)) {
+                                attendanceRecords.push({ id:attendanceRecords.length+1, userId:s.id, userName:s.name, employeeId:s.employeeId, courseId:c.id, courseCode:c.code, courseName:c.name, date:today, time:'--', status:'absent', timestamp:new Date().toISOString() });
+                            }
+                        });
+                        localStorage.setItem('attendanceRecords',JSON.stringify(attendanceRecords));
+                    }
+                }
+            });
+            if(currentUser?.role==='admin') updateAdminView(); else if(currentUser?.role==='student') updateStudentView();
+        }, 30000);
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration>
+    
+    <!-- Application Settings -->
+    <AppSettings>
+        <Name>GradeTracker</Name>
+        <Version>1.0.0</Version>
+        <Company>School Management Systems</Company>
+        <DateFormat>MM/dd/yyyy</DateFormat>
+        <Currency>USD</Currency>
+    </AppSettings>
+    
+    <!-- Database Configuration -->
+    <Database>
+        <Type>XML</Type>
+        <Path>./data/</Path>
+        <Backup enabled="true" interval="daily"/>
+        <AutoSave interval="5" unit="minutes"/>
+    </Database>
+    
+    <!-- User Interface -->
+    <UI>
+        <Theme>system</Theme>
+        <Font family="Arial" size="12"/>
+        <Language>en</Language>
+        <ShowTooltips>true</ShowTooltips>
+        <Animation speed="fast"/>
+    </UI>
+    
+    <!-- Export Settings -->
+    <Export>
+        <Formats>
+            <Format>PDF</Format>
+            <Format>CSV</Format>
+            <Format>Excel</Format>
+        </Formats>
+        <Default>PDF</Default>
+        <Location>./exports/</Location>
+    </Export>
+    
+    <!-- Notification Settings -->
+    <Notifications>
+        <Email enabled="false"/>
+        <Desktop enabled="true"/>
+        <Sounds enabled="true"/>
+    </Notifications>
+    
+    <!-- Backup Configuration -->
+    <Backup>
+        <Enabled>true</Enabled>
+        <Interval>24</Interval>
+        <Unit>hours</Unit>
+        <MaxBackups>10</MaxBackups>
+        <Compress>true</Compress>
+    </Backup>
+    
+    <!-- Feature Flags -->
+    <Features>
+        <Feature name="charts" enabled="true"/>
+        <Feature name="reports" enabled="true"/>
+        <Feature name="export" enabled="true"/>
+        <Feature name="backup" enabled="true"/>
+        <Feature name="multiUser" enabled="false"/>
+    </Features>
+    
+</Configuration>
